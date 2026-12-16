@@ -21,4 +21,10 @@ defmodule ElixirRefactor.TemplatesTest do
     assert Templates.present?(project, "a.ex")
     refute Templates.present?(project, "b.ex")
   end
+
+  test "finds words in template files" do
+    project = Project.new(%{"a.heex" => "\n<.go />", "a.md" => "go"})
+    assert Templates.mentions(project, "a.heex", :go) == [2]
+    assert Templates.mentions(project, "a.md", :go) == []
+  end
 end

@@ -1,24 +1,38 @@
 defmodule ElixirRefactor.Templates do
-  @moduledoc "Searches embedded templates, whose code is not in the index."
+  @moduledoc "Searches templates, whose code is not in the index."
 
   alias ElixirRefactor.Lines
   alias ElixirRefactor.Project
 
-  @doc "Whether a file has templates."
+  @extensions [".heex", ".eex", ".leex"]
+
+  @doc "Whether a file is a template, or embeds one."
   @spec present?(Project.t(), String.t()) :: boolean()
-  def present?(project, path), do: Enum.any?(project.index.texts, &template?(&1, path))
+  def present?(project, path), do: ranges(project, path) != []
 
   @doc "Returns the lines of templates in a file that contain a word."
   @spec mentions(Project.t(), String.t(), atom()) :: [pos_integer()]
-  def mentions(project, path, word) do
-    pattern = ~r/(?<!\w)#{Regex.escape(to_string(word))}(?!\w)/
-    lines = Lines.split(project.files[path])
+  def mentions(project, path, word),
+    do: matches(project, path, ~r/(?<!\w)#{Regex.escape(to_string(word))}(?!\w)/)
 
-    for %{range: {{first, _}, {last, _}}} = text <- project.index.texts,
-        template?(text, path),
-        line <- first..last,
-        Lines.at(lines, line) =~ pattern,
+  @doc "Returns the lines of templates in a file that match a pattern."
+  @spec matches(Project.t(), String.t(), Regex.t()) :: [pos_integer()]
+  def matches(project, path, pattern) do
+    for {first, last} <- ranges(project, path),
+        line <- Lines.matching(project.files[path], pattern),
+        line in first..last,
         do: line
+  end
+
+  defp ranges(project, path) do
+    if Path.extname(path) in @extensions,
+      do: [{1, project.files[path] |> String.split("\n") |> length()}],
+      else:
+        for(
+          %{range: {{first, _}, {last, _}}} = text <- project.index.texts,
+          template?(text, path),
+          do: {first, last}
+        )
   end
 
   defp template?(text, path), do: text.kind == :template and text.scope.path == path

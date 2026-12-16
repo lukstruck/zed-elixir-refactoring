@@ -13,6 +13,11 @@ defmodule ElixirRefactor.Lines do
   def at(lines, line) when line in 1..tuple_size(lines)//1, do: elem(lines, line - 1)
   def at(_lines, _line), do: ""
 
+  @doc "Returns the numbers of the lines that match a pattern."
+  @spec matching(String.t(), Regex.t()) :: [pos_integer()]
+  def matching(text, pattern),
+    do: for({line, n} <- text |> String.split("\n") |> Enum.with_index(1), line =~ pattern, do: n)
+
   @spec blank?(String.t()) :: boolean()
   def blank?(line), do: String.trim(line) == ""
 
