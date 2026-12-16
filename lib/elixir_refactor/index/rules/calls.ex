@@ -56,11 +56,10 @@ defmodule ElixirRefactor.Index.Rules.Calls do
     add_call(facts, node, node, scope, arity: 1, form: :call, bare: true)
   end
 
-  defp call({{:., _, [module, name]}, _, args} = node, piped, scope, facts, walk)
+  defp call({{:., _, [module, name]}, meta, args} = node, piped, scope, facts, walk)
        when is_atom(name) and is_list(args) do
-    [module | args]
-    |> Rule.isolated(scope, facts, walk)
-    |> add_call(node, node, scope, arity: length(args) + piped, form: :call)
+    fields = [arity: length(args) + piped, form: :call, bare: meta[:no_parens] == true]
+    [module | args] |> Rule.isolated(scope, facts, walk) |> add_call(node, node, scope, fields)
   end
 
   defp call({name, _, args} = node, piped, scope, facts, walk)

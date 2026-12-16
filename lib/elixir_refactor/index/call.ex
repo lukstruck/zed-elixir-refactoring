@@ -11,7 +11,7 @@ defmodule ElixirRefactor.Index.Call do
 
   `module` is `:dynamic` if it is only known at runtime, and `nil` if the function was not found.
   `ref` is the module name in the code, and `import` the directive a local call goes through.
-  `bare` is set for a piped call without parentheses.
+  `bare` is set for a piped or remote call without parentheses.
   """
   defstruct [
     :module,
