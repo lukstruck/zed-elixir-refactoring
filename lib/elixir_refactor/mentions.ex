@@ -4,11 +4,11 @@ defmodule ElixirRefactor.Mentions do
   alias ElixirRefactor.Edit
   alias ElixirRefactor.Function
   alias ElixirRefactor.Index.Text
-  alias ElixirRefactor.Lines
   alias ElixirRefactor.Names
   alias ElixirRefactor.Project
+  alias ElixirRefactor.TextEdits
 
-  @type replacement :: {Regex.t(), String.t()}
+  @type replacement :: TextEdits.replacement()
 
   @doc "Replaces `Module.f/1`, and calls in examples if no other function has that name."
   @spec of_remote([Function.t()], [Function.t()], [atom()]) :: [replacement()]
@@ -39,17 +39,6 @@ defmodule ElixirRefactor.Mentions do
 
   @doc "Returns the edits to a text."
   @spec edits(Project.t(), Text.t(), [replacement()]) :: [Edit.t()]
-  def edits(project, %{scope: %{path: path}, range: {{first, _}, {last, _}}}, replacements) do
-    lines = Lines.split(project.files[path])
-
-    for line <- first..last,
-        text = Lines.at(lines, line),
-        {pattern, replacement} <- replacements,
-        [{start, length}] <- Regex.scan(pattern, text, return: :index) do
-      from = column(text, start)
-      Edit.new({{line, from}, {line, column(text, start + length)}}, replacement)
-    end
-  end
-
-  defp column(text, offset), do: (text |> binary_part(0, offset) |> String.length()) + 1
+  def edits(project, %{scope: %{path: path}, range: {{first, _}, {last, _}}}, replacements),
+    do: TextEdits.build(project.files[path], {first, last}, replacements)
 end
