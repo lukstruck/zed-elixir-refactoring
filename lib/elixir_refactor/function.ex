@@ -5,6 +5,7 @@ defmodule ElixirRefactor.Function do
   alias ElixirRefactor.Index.Definition
   alias ElixirRefactor.Index.Facts
   alias ElixirRefactor.Names
+  alias ElixirRefactor.Project
 
   @enforce_keys [:module, :name, :min_arity, :arity, :kind]
   defstruct [:module, :name, :min_arity, :arity, :kind]
@@ -31,6 +32,23 @@ defmodule ElixirRefactor.Function do
         min_arity: min_arity,
         kind: clauses.kind
       }
+    end
+  end
+
+  @doc "Finds `name/arity` of a module, or explains why it is missing."
+  @spec fetch(Project.t(), String.t(), String.t()) :: {:ok, t()} | {:error, String.t()}
+  def fetch(project, module, function) do
+    with {:ok, module} <- Names.parse(module),
+         {:ok, {name, arity} = signature} <- Names.parse_function(function),
+         {:ok, _} <- Project.fetch_module(project, module) do
+      case find(project.index, module, name, arity) do
+        nil ->
+          {:error,
+           "There is no function #{Names.format_function(signature)} in #{Names.format(module)}"}
+
+        function ->
+          {:ok, function}
+      end
     end
   end
 

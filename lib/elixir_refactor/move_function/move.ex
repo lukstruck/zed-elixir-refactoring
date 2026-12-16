@@ -31,12 +31,12 @@ defmodule ElixirRefactor.MoveFunction.Move do
   @spec new(Project.t(), String.t(), String.t(), String.t()) :: {:ok, t()} | {:error, String.t()}
   def new(project, source, function, target) do
     with {:ok, source_name} <- Names.parse(source),
-         {:ok, {name, arity}} <- Names.parse_function(function),
+         {:ok, _} <- Names.parse_function(function),
          {:ok, target_name} <- Names.parse(target),
-         {:ok, source} <- fetch_module(project, source_name),
-         {:ok, function} <- fetch_function(project, source, name, arity),
+         {:ok, source} <- Project.fetch_module(project, source_name),
+         {:ok, function} <- Function.fetch(project, Names.format(source_name), function),
          {:ok, ranges} <- locate(project, source, function) do
-      target = find_module(project, target_name)
+      target = Project.find_module(project, target_name)
 
       {:ok,
        %__MODULE__{
@@ -75,35 +75,6 @@ defmodule ElixirRefactor.MoveFunction.Move do
         ranges: Enum.sort(move.ranges ++ ranges),
         helper_ranges: Enum.sort(move.helper_ranges ++ ranges)
     }
-  end
-
-  defp fetch_module(project, name) do
-    case {find_module(project, name), Map.keys(project.invalid)} do
-      {nil, []} ->
-        {:error, "There is no module #{Names.format(name)}"}
-
-      {nil, invalid} ->
-        {:error,
-         "There is no module #{Names.format(name)}, but there are syntax errors in " <>
-           Enum.join(invalid, ", ")}
-
-      {module, _} ->
-        {:ok, module}
-    end
-  end
-
-  defp find_module(project, name), do: Enum.find(project.index.modules, &(&1.name == name))
-
-  defp fetch_function(project, source, name, arity) do
-    case Function.find(project.index, source.name, name, arity) do
-      nil ->
-        {:error,
-         "There is no function #{Names.format_function({name, arity})} in " <>
-           Names.format(source.name)}
-
-      function ->
-        {:ok, function}
-    end
   end
 
   @doc "All functions that are moved."

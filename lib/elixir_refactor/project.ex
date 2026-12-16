@@ -6,6 +6,8 @@ defmodule ElixirRefactor.Project do
   """
 
   alias ElixirRefactor.Index
+  alias ElixirRefactor.Index.ModuleDefinition
+  alias ElixirRefactor.Names
 
   defstruct files: %{}, invalid: %{}, index: nil
 
@@ -31,6 +33,26 @@ defmodule ElixirRefactor.Project do
       end)
 
     %__MODULE__{files: files, invalid: invalid, index: Index.build(Enum.reverse(asts))}
+  end
+
+  @spec find_module(t(), [atom()]) :: ModuleDefinition.t() | nil
+  def find_module(project, name), do: Enum.find(project.index.modules, &(&1.name == name))
+
+  @doc "Finds a module, or explains why it is missing."
+  @spec fetch_module(t(), [atom()]) :: {:ok, ModuleDefinition.t()} | {:error, String.t()}
+  def fetch_module(project, name) do
+    case {find_module(project, name), Map.keys(project.invalid)} do
+      {nil, []} ->
+        {:error, "There is no module #{Names.format(name)}"}
+
+      {nil, invalid} ->
+        {:error,
+         "There is no module #{Names.format(name)}, but there are syntax errors in " <>
+           Enum.join(invalid, ", ")}
+
+      {module, _} ->
+        {:ok, module}
+    end
   end
 
   defp parse(text) do
