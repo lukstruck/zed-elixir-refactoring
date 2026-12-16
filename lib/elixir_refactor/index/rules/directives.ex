@@ -26,7 +26,7 @@ defmodule ElixirRefactor.Index.Rules.Directives do
 
   def visit({kind, meta, [target | rest]} = node, scope, facts, walk) when kind in @kinds do
     {module, _} = Scope.resolve(scope, target)
-    facts = Rule.isolated(rest, scope, facts, walk)
+    facts = rest |> without_as(kind) |> Rule.isolated(scope, facts, walk)
 
     if module do
       directive = module |> build(meta, node, scope) |> with_options(List.first(rest))
@@ -38,6 +38,12 @@ defmodule ElixirRefactor.Index.Rules.Directives do
   end
 
   def visit(_node, _scope, _facts, _walk), do: :skip
+
+  # The new name does not refer to a module of that name.
+  defp without_as([opts], kind) when is_list(opts) and kind in [:alias, :require],
+    do: [Enum.reject(opts, &match?({{:__block__, _, [:as]}, _}, &1))]
+
+  defp without_as(rest, _kind), do: rest
 
   defp build(module, meta, {kind, _, _} = node, scope) do
     {line, column} = Syntax.position(meta)

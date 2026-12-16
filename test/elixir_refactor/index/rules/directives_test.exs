@@ -27,6 +27,8 @@ defmodule ElixirRefactor.Index.Rules.DirectivesTest do
              [:import, [:D], :D, nil, [g: 2]],
              [:import, [:E], :E, nil, nil]
            ]
+
+    assert Enum.map(facts.module_refs, & &1.module) == [[:A], [:C], [:D], [:E]]
   end
 
   test "a multi-alias has one directive per entry" do
