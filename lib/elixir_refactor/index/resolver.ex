@@ -7,6 +7,7 @@ defmodule ElixirRefactor.Index.Resolver do
   """
 
   alias ElixirRefactor.Index.Call
+  alias ElixirRefactor.Index.Directive
   alias ElixirRefactor.Index.Facts
 
   @types [:type, :typep, :opaque]
@@ -14,13 +15,20 @@ defmodule ElixirRefactor.Index.Resolver do
 
   @spec resolve(Facts.t()) :: Facts.t()
   def resolve(facts) do
-    tables = %{
+    tables = tables(facts)
+    %{facts | calls: Enum.map(facts.calls, &resolve_call(&1, tables))}
+  end
+
+  @doc "Whether an import makes a function available."
+  @spec provides?(Facts.t(), Directive.t(), {atom(), arity()}) :: boolean()
+  def provides?(facts, directive, function), do: imports?(directive, function, tables(facts))
+
+  defp tables(facts) do
+    %{
       modules: MapSet.new(facts.modules, & &1.name),
       functions: table(facts.definitions),
       types: facts.types |> Enum.filter(&(&1.kind in @types)) |> table()
     }
-
-    %{facts | calls: Enum.map(facts.calls, &resolve_call(&1, tables))}
   end
 
   defp table(definitions) do
