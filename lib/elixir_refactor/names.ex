@@ -63,7 +63,12 @@ defmodule ElixirRefactor.Names do
 
     if ("/" <> path) |> String.ends_with?("/" <> suffix),
       do: String.replace_suffix(path, suffix, file_name(new_module) <> extension),
-      else: Path.join(Path.dirname(path), file_name([List.last(new_module)]) <> extension)
+      else:
+        String.replace_suffix(
+          path,
+          Path.basename(path),
+          file_name([List.last(new_module)]) <> extension
+        )
   end
 
   defp segments(text), do: text |> String.split(".") |> Enum.map(&String.to_atom/1)

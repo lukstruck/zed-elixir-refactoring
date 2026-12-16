@@ -24,7 +24,9 @@ defmodule ElixirRefactor.Templates do
         do: line
   end
 
-  defp ranges(project, path) do
+  @doc "Returns the lines of the templates in a file."
+  @spec ranges(Project.t(), String.t()) :: [Lines.range()]
+  def ranges(project, path) do
     if Path.extname(path) in @extensions,
       do: [{1, project.files[path] |> String.split("\n") |> length()}],
       else:
