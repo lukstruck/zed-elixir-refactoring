@@ -7,6 +7,7 @@ defmodule ElixirRefactor.MixProject do
       version: "0.1.0",
       elixir: "~> 1.19",
       start_permanent: Mix.env() == :prod,
+      elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support"], else: ["lib"]),
       description: "Cross-module refactorings for Elixir projects",
       package: [licenses: ["Apache-2.0"], links: %{}],
       deps: deps()
