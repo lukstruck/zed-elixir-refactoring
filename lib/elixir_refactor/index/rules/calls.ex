@@ -77,17 +77,18 @@ defmodule ElixirRefactor.Index.Rules.Calls do
 
   defp add_call(facts, {{:., _, [module, name]}, meta, _}, node, scope, fields)
        when is_atom(name) do
-    case References.build(module, scope) do
-      nil ->
-        facts
+    ref = References.build(module, scope)
 
-      ref ->
-        add(facts, node, scope, [
-          {:module, ref.module},
-          {:ref, ref},
-          {:name, name},
-          {:name_range, Syntax.name_range(meta, name)} | fields
-        ])
+    # Without parentheses, `x.f` reads a field.
+    if ref != nil or fields[:form] == :capture or meta[:no_parens] != true do
+      add(facts, node, scope, [
+        {:module, if(ref, do: ref.module, else: :dynamic)},
+        {:ref, ref},
+        {:name, name},
+        {:name_range, Syntax.name_range(meta, name)} | fields
+      ])
+    else
+      facts
     end
   end
 

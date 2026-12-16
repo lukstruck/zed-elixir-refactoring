@@ -35,6 +35,12 @@ defmodule ElixirRefactor.Index.Rules.CallsTest do
     assert picked("apply(A, :f, args)") == []
   end
 
+  test "finds calls to modules that are only known at runtime" do
+    assert picked("mod.f(1)") == [[:call, :dynamic, :f, 1]]
+    assert picked("&mod.f/1") == [[:capture, :dynamic, :f, 1]]
+    assert picked("map.f") == []
+  end
+
   test "knows where names are" do
     assert [%{name_range: {{1, 5}, {1, 6}}, ref: %{range: {{1, 1}, {1, 4}}}}] = calls("A.B.f(1)")
     assert [%{name_range: {{1, 10}, {1, 12}}}] = calls("apply(A, :f, [1])")
