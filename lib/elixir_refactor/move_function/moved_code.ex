@@ -7,13 +7,14 @@ defmodule ElixirRefactor.MoveFunction.MovedCode do
   alias ElixirRefactor.Lines
   alias ElixirRefactor.MoveFunction.MovedCode.Adaptation
   alias ElixirRefactor.MoveFunction.MovedCode.Calls
+  alias ElixirRefactor.MoveFunction.MovedCode.Docs
   alias ElixirRefactor.MoveFunction.MovedCode.ModuleNames
   alias ElixirRefactor.MoveFunction.MovedCode.UnknownCalls
   alias ElixirRefactor.Placement
   alias ElixirRefactor.Surroundings
 
   # Names come first, as they decide which aliases the target gets.
-  @adaptations [ModuleNames, Calls, UnknownCalls]
+  @adaptations [ModuleNames, Calls, UnknownCalls, Docs]
 
   @impl true
   def run(draft, move) do
