@@ -25,6 +25,13 @@ defmodule ElixirRefactor.CallbacksTest do
     assert reason("use Agent\ndef init(x), do: x") == nil
   end
 
+  test "belong to a behaviour that the module names" do
+    assert reason("@behaviour GenServer\ndef init(x), do: x") == "it is a callback of GenServer"
+
+    own = "defmodule B do\n@callback init(term) :: term\nend\n@behaviour B\ndef init(x), do: x"
+    assert reason(own) == "it is a callback of A.B"
+  end
+
   test "are the functions of protocols" do
     assert reason("def init(x)", "defprotocol") == "it belongs to a protocol"
   end
