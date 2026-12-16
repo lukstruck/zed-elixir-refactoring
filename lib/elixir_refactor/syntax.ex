@@ -6,11 +6,17 @@ defmodule ElixirRefactor.Syntax do
   @doc "Returns the range of a node without its comments, or `nil` if it has no position."
   @spec range(Macro.t()) :: Edit.range() | nil
   def range(node) do
-    case Sourceror.get_range(node) do
+    case node |> without_end_of_expression() |> Sourceror.get_range() do
       nil -> nil
       %{start: from, end: to} -> {position(from), position(to)}
     end
   end
+
+  # It points behind the spaces before a comment, so it is not where the code ends.
+  defp without_end_of_expression({name, meta, args}) when is_list(meta),
+    do: {name, Keyword.delete(meta, :end_of_expression), args}
+
+  defp without_end_of_expression(node), do: node
 
   @spec position(keyword()) :: Edit.position()
   def position(meta), do: {meta[:line], meta[:column]}

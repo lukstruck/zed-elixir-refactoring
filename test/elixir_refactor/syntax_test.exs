@@ -7,6 +7,14 @@ defmodule ElixirRefactor.SyntaxTest do
 
   test "range excludes comments" do
     assert "# c\nfoo(1)" |> parse() |> Syntax.range() == {{2, 1}, {2, 7}}
+
+    for code <- ["alias A.B", "alias A.{B, C}", "f(1)", "x.y", "f do\n  1\nend", "@a 1"] do
+      [alone, commented] =
+        for text <- [code, code <> "  # c\nx"],
+            do: text |> parse() |> Syntax.expressions() |> hd() |> Syntax.range()
+
+      assert {code, commented} == {code, alone}
+    end
   end
 
   test "option finds a value" do
