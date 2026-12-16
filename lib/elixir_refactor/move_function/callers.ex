@@ -20,7 +20,7 @@ defmodule ElixirRefactor.MoveFunction.Callers do
   defp follow(call, move, draft) do
     cond do
       # In quoted code, `__MODULE__` is the module that the code ends up in.
-      call.scope.quoted and call.ref != nil and ModuleRef.self?(call.ref) ->
+      call.ref != nil and call.ref.scope.quoted and ModuleRef.self?(call.ref) ->
         draft
 
       Move.in_target?(move, call.scope) and not call.scope.quoted ->

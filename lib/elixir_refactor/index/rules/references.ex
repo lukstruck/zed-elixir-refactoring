@@ -12,6 +12,11 @@ defmodule ElixirRefactor.Index.Rules.References do
   def visit({:quote, _, [_ | _] = args}, scope, facts, walk),
     do: {scope, Rule.isolated(args, %{scope | quoted: true}, facts, walk)}
 
+  # This code runs in the module itself.
+  def visit({kind, _, [_] = args}, scope, facts, walk)
+      when kind in [:unquote, :unquote_splicing],
+      do: {scope, Rule.isolated(args, %{scope | quoted: false}, facts, walk)}
+
   def visit({:__aliases__, _, segments} = node, scope, facts, walk) do
     case build(node, scope) do
       nil -> {scope, Rule.isolated(segments, scope, facts, walk)}
@@ -30,7 +35,11 @@ defmodule ElixirRefactor.Index.Rules.References do
 
   @doc "Builds a reference from a node, or returns `nil` if it does not name a known module."
   @spec build(Macro.t(), Scope.t(), term()) :: ModuleRef.t() | nil
-  def build(node, scope, role \\ :plain) do
+  def build(node, scope, role \\ :plain)
+
+  def build({:unquote, _, [node]}, scope, role), do: build(node, %{scope | quoted: false}, role)
+
+  def build(node, scope, role) do
     with {module, via} when module != nil <- Scope.resolve(scope, node) do
       %ModuleRef{
         module: module,

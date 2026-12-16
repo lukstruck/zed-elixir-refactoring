@@ -24,4 +24,9 @@ defmodule ElixirRefactor.Index.Rules.ReferencesTest do
     assert ["A" |> refs(), "quote do: A" |> refs()] |> Enum.map(&hd(&1).scope.quoted) ==
              [false, true]
   end
+
+  test "does not count unquoted code as quoted" do
+    assert "quote do: f(A, unquote(B))" |> refs() |> Enum.map(&{&1.module, &1.scope.quoted}) ==
+             [{[:A], true}, {[:B], false}]
+  end
 end

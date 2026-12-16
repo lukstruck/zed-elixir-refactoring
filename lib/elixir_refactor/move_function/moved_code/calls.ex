@@ -29,7 +29,7 @@ defmodule ElixirRefactor.MoveFunction.MovedCode.Calls do
     cond do
       not Move.reaches_target?(move, call) -> bring_require(adaptation, call)
       ModuleRef.self?(ref) -> adaptation
-      ref.scope.quoted -> qualify(adaptation, call, move.target_name)
+      call.scope.quoted -> qualify(adaptation, call, move.target_name)
       true -> Adaptation.edit(adaptation, CallEdits.to_local(call))
     end
   end

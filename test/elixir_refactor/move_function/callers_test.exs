@@ -243,4 +243,36 @@ defmodule ElixirRefactor.MoveFunction.CallersTest do
       """
     )
   end
+
+  test "in quoted code change, unless they go to the module it ends up in" do
+    assert_refactored(
+      %{
+        "lib/source.ex" => """
+        defmodule Source do
+          def go(x), do: x
+
+          defmacro mac(x) do
+            quote do
+              {go(1), unquote(go(x)), unquote(__MODULE__).go(2), Source.go(3), __MODULE__.go(4)}
+            end
+          end
+        end
+        """,
+        "lib/target.ex" => "defmodule Target do\nend\n"
+      },
+      &MoveFunction.run(&1, "Source", "go/1", "Target"),
+      %{
+        "lib/source.ex" => """
+        defmodule Source do
+          defmacro mac(x) do
+            quote do
+              {go(1), unquote(Target.go(x)), unquote(Target).go(2), Target.go(3), __MODULE__.go(4)}
+            end
+          end
+        end
+        """,
+        "lib/target.ex" => "defmodule Target do\n  def go(x), do: x\nend\n"
+      }
+    )
+  end
 end
