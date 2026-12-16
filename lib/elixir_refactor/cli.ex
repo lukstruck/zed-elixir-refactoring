@@ -12,7 +12,7 @@ defmodule ElixirRefactor.CLI do
   alias ElixirRefactor.Project
 
   # Each implements `ElixirRefactor.CLI.Command`.
-  @commands [Commands.MoveFunction, Commands.RenameModule]
+  @commands [Commands.MoveFunction, Commands.RenameFunction, Commands.RenameModule]
 
   @type environment :: %{terminal: module(), files: module()}
 
