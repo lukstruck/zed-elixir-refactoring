@@ -106,6 +106,7 @@ defmodule ElixirRefactor.DirectiveEdits do
   @doc "Returns the text of a directive with the module's full name."
   def text(%{kind: kind, module: module} = directive) do
     as = if directive.explicit_as, do: ", as: #{directive.as}"
-    "#{kind} #{Names.format(module)}#{as}"
+    except = if directive.except not in [nil, []], do: ", except: #{format(directive.except)}"
+    "#{kind} #{Names.format(module)}#{as}#{except}"
   end
 end
