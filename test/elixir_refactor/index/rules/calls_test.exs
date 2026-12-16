@@ -18,6 +18,10 @@ defmodule ElixirRefactor.Index.Rules.CallsTest do
     assert [%{bare: false}, %{bare: true}] = calls("x |> f() |> h")
   end
 
+  test "knows where calls without parentheses are" do
+    assert [%{range: {{1, 6}, {1, 7}}}] = calls("x |> f")
+  end
+
   test "finds captures" do
     assert picked("{&f/1, &A.g/2, &h(&1, 1)}") ==
              [[:capture, nil, :f, 1], [:capture, [:A], :g, 2], [:call, nil, :h, 2]]

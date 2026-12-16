@@ -121,7 +121,8 @@ defmodule ElixirRefactor.Index.Rules.Calls do
   defp add_mfa(facts, _node, _module, _function, _args, _scope), do: facts
 
   defp add(facts, node, scope, fields) do
-    call = struct!(%Call{range: Syntax.range(node), scope: scope}, fields)
-    Facts.add(facts, :calls, call)
+    # Calls without parentheses were variables, and have no range as calls.
+    range = Syntax.range(node) || fields[:name_range]
+    Facts.add(facts, :calls, struct!(%Call{range: range, scope: scope}, fields))
   end
 end
