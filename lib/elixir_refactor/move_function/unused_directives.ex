@@ -33,24 +33,24 @@ defmodule ElixirRefactor.MoveFunction.UnusedDirectives do
             Templates.mentions(move.project, directive.scope.path, name) == [],
             do: signature
 
-      trim(draft, move, directive, unused, used)
+      trim(draft, directive, unused, used)
     end)
   end
 
   defp import_id(call), do: call.import && call.import.id
   defp signatures(calls), do: calls |> Enum.map(&{&1.name, &1.arity}) |> Enum.uniq()
 
-  defp trim(draft, _move, _directive, [], _used), do: draft
+  defp trim(draft, _directive, [], _used), do: draft
 
-  defp trim(draft, move, %{only: only} = directive, unused, _used) when is_list(only) do
+  defp trim(draft, %{only: only} = directive, unused, _used) when is_list(only) do
     case only -- unused do
-      [] -> drop(draft, move, directive)
+      [] -> Draft.drop(draft, directive)
       kept -> Draft.change(draft, directive, {:only, kept})
     end
   end
 
-  defp trim(draft, move, directive, _unused, []), do: drop(draft, move, directive)
-  defp trim(draft, _move, _directive, _unused, _used), do: draft
+  defp trim(draft, directive, _unused, []), do: Draft.drop(draft, directive)
+  defp trim(draft, _directive, _unused, _used), do: draft
 
   # Names in a dropped alias may be the last use of another one.
   defp drop_aliases(draft, move, dropped) do
@@ -68,7 +68,7 @@ defmodule ElixirRefactor.MoveFunction.UnusedDirectives do
 
       directives ->
         directives
-        |> Enum.reduce(draft, &drop(&2, move, &1))
+        |> Enum.reduce(draft, &Draft.drop(&2, &1))
         |> drop_aliases(move, MapSet.union(dropped, MapSet.new(directives, & &1.id)))
     end
   end
@@ -76,12 +76,5 @@ defmodule ElixirRefactor.MoveFunction.UnusedDirectives do
   defp unused?(directive, move) do
     not Move.inside?(move, directive) and
       Templates.mentions(move.project, directive.scope.path, directive.as) == []
-  end
-
-  defp drop(draft, move, directive) do
-    move.project.index.module_refs
-    |> Enum.filter(&(&1.role in [{:directive, directive.id}, {:entry, directive.id}]))
-    |> Enum.reduce(draft, &Draft.release(&2, &1))
-    |> Draft.change(directive, :drop)
   end
 end

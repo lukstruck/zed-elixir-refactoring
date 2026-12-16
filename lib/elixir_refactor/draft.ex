@@ -37,6 +37,15 @@ defmodule ElixirRefactor.Draft do
   def change(draft, directive, change),
     do: %{draft | changes: [{directive, change} | draft.changes]}
 
+  @doc "Removes a directive, which releases the module names in it."
+  @spec drop(t(), Directive.t()) :: t()
+  def drop(draft, directive) do
+    draft.project.index.module_refs
+    |> Enum.filter(&(&1.role in [{:directive, directive.id}, {:entry, directive.id}]))
+    |> Enum.reduce(draft, &release(&2, &1))
+    |> change(directive, :drop)
+  end
+
   @spec remove_lines(t(), String.t(), [Lines.range()]) :: t()
   def remove_lines(draft, path, ranges),
     do: %{draft | removed: Enum.map(ranges, &{path, &1}) ++ draft.removed}

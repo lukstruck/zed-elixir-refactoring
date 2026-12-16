@@ -41,4 +41,12 @@ defmodule ElixirRefactor.DraftTest do
     assert Draft.released?(draft, first)
     refute Draft.released?(draft, second)
   end
+
+  test "releases the names in dropped directives" do
+    project = Project.new(%{"a.ex" => "alias A.{B, C}"})
+    [b, _] = project.index.directives
+    draft = project |> Draft.new() |> Draft.drop(b)
+    released = for ref <- project.index.module_refs, Draft.released?(draft, ref), do: ref.module
+    assert released == [[:A, :B]]
+  end
 end

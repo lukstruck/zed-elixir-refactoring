@@ -18,5 +18,7 @@ defmodule ElixirRefactor.TemplatesTest do
     project = Project.new(%{"a.ex" => code})
     assert Templates.mentions(project, "a.ex", :go) == [2, 4]
     assert Templates.mentions(project, "a.ex", :nope) == []
+    assert Templates.present?(project, "a.ex")
+    refute Templates.present?(project, "b.ex")
   end
 end
