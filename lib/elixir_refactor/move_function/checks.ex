@@ -6,11 +6,22 @@ defmodule ElixirRefactor.MoveFunction.Checks do
   alias ElixirRefactor.Index.Resolver
   alias ElixirRefactor.MoveFunction.Move
   alias ElixirRefactor.Names
+  alias ElixirRefactor.Templates
 
   @doc "Refuses with all reasons at once."
   @spec run(Move.t()) :: :ok | {:error, String.t()}
   def run(move) do
-    [&kind/1, &place/1, &existing/1, &imported/1, &callback/1, &calls/1, &attributes/1, &types/1]
+    [
+      &kind/1,
+      &place/1,
+      &existing/1,
+      &imported/1,
+      &callback/1,
+      &calls/1,
+      &shared/1,
+      &attributes/1,
+      &types/1
+    ]
     |> Enum.flat_map(& &1.(move))
     |> Enum.uniq()
     |> case do
@@ -109,6 +120,24 @@ defmodule ElixirRefactor.MoveFunction.Checks do
   end
 
   defp dependency(_move, _call), do: nil
+
+  defp shared(move) do
+    for helper <- move.helpers, place <- remaining_uses(move, helper) do
+      "the private function #{Function.format(helper)} is also used by code that stays" <> place
+    end
+  end
+
+  defp remaining_uses(%{source: %{path: path}} = move, helper) do
+    calls =
+      for call <- Move.remaining(move, :calls), Function.called_by?(helper, call), do: at(call)
+
+    templates =
+      for line <- Templates.mentions(move.project, path, helper.name),
+          not Move.inside?(move, %{scope: %{path: path}, range: {{line, 1}, {line, 1}}}),
+          do: " (#{path}:#{line})"
+
+    calls ++ templates
+  end
 
   defp attributes(move) do
     for %{kind: :read} = attribute <- Move.moved(move, :attributes),

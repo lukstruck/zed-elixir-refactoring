@@ -10,6 +10,7 @@ defmodule ElixirRefactor.MoveFunction do
   alias ElixirRefactor.MoveFunction.Callers
   alias ElixirRefactor.MoveFunction.Checks
   alias ElixirRefactor.MoveFunction.Docs
+  alias ElixirRefactor.MoveFunction.Helpers
   alias ElixirRefactor.MoveFunction.Imports
   alias ElixirRefactor.MoveFunction.Move
   alias ElixirRefactor.MoveFunction.MovedCode
@@ -24,11 +25,14 @@ defmodule ElixirRefactor.MoveFunction do
   Moves `function`, given as `name/arity`, from the module `source` to `target`.
 
   The target is created if it does not exist.
+
+  With `with_private: true`, private functions that only the moved code uses move along.
   """
-  @spec run(Project.t(), String.t(), String.t(), String.t()) ::
+  @spec run(Project.t(), String.t(), String.t(), String.t(), keyword()) ::
           {:ok, Changeset.t()} | {:error, String.t()}
-  def run(project, source, function, target) do
+  def run(project, source, function, target, opts \\ []) do
     with {:ok, move} <- Move.new(project, source, function, target),
+         {:ok, move} <- add_helpers(move, opts[:with_private]),
          :ok <- Checks.run(move) do
       {:ok,
        @steps
@@ -36,4 +40,7 @@ defmodule ElixirRefactor.MoveFunction do
        |> Draft.to_changeset(Move.title(move))}
     end
   end
+
+  defp add_helpers(move, true), do: Helpers.add(move)
+  defp add_helpers(move, _), do: {:ok, move}
 end

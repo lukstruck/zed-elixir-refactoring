@@ -21,22 +21,20 @@ defmodule ElixirRefactor.MoveFunction.MovedCode do
     adaptation = Enum.reduce(@adaptations, Adaptation.new(draft, move), & &1.run(&2))
     {directives, changes} = Surroundings.directives(adaptation.surroundings)
 
-    code =
-      Excerpt.text(
-        move.project,
-        move.source.path,
-        move.ranges,
-        adaptation.edits,
-        indentation(move)
-      )
-
     changes
     |> Enum.reduce(adaptation.draft, fn {directive, change}, draft ->
       Draft.change(draft, directive, change)
     end)
     |> Draft.remove_lines(move.source.path, move.ranges)
-    |> place(move, %{directives: directives, code: code, helpers: ""})
+    |> place(move, %{
+      directives: directives,
+      code: excerpt(adaptation, move.ranges -- move.helper_ranges),
+      helpers: excerpt(adaptation, move.helper_ranges)
+    })
   end
+
+  defp excerpt(%{move: move, edits: edits}, ranges),
+    do: Excerpt.text(move.project, move.source.path, ranges, edits, indentation(move))
 
   defp indentation(%{target: nil}), do: "  "
 

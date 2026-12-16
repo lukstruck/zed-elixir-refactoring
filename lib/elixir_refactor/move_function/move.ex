@@ -3,7 +3,7 @@ defmodule ElixirRefactor.MoveFunction.Move do
   What is moved, and where to.
 
   `target` is `nil` if the module has to be created at `target_path`. `ranges` are the lines that
-  leave the source module.
+  leave the source module, including the `helper_ranges` of private functions that move along.
   """
 
   alias ElixirRefactor.Function
@@ -21,7 +21,8 @@ defmodule ElixirRefactor.MoveFunction.Move do
     :target_name,
     :target_path,
     helpers: [],
-    ranges: []
+    ranges: [],
+    helper_ranges: []
   ]
 
   @type t :: %__MODULE__{}
@@ -63,6 +64,17 @@ defmodule ElixirRefactor.MoveFunction.Move do
        "#{Function.format(function)} cannot be separated from the code around it at " <>
          "#{source.path}:#{line}"}
     end
+  end
+
+  @doc "Moves a private function along."
+  @spec add_helper(t(), Function.t(), [{pos_integer(), pos_integer()}]) :: t()
+  def add_helper(move, function, ranges) do
+    %{
+      move
+      | helpers: move.helpers ++ [function],
+        ranges: Enum.sort(move.ranges ++ ranges),
+        helper_ranges: Enum.sort(move.helper_ranges ++ ranges)
+    }
   end
 
   defp fetch_module(project, name) do
