@@ -10,8 +10,14 @@ defmodule ElixirRefactor.MixProject do
       elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support"], else: ["lib"]),
       description: "Cross-module refactorings for Elixir projects",
       package: [licenses: ["Apache-2.0"], links: %{}],
+      escript: escript(),
       deps: deps()
     ]
+  end
+
+  # Without -noinput the VM would read the keys meant for fzf.
+  defp escript do
+    [main_module: ElixirRefactor.CLI.Main, name: "elixir-refactor", emu_args: "-noinput"]
   end
 
   # Run "mix help compile.app" to learn about applications.
