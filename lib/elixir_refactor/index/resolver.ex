@@ -73,14 +73,45 @@ defmodule ElixirRefactor.Index.Resolver do
     end
   end
 
-  @doc "Whether a module of Elixir itself exports a function or macro."
-  @spec standard_library?([atom()] | atom(), atom(), arity()) :: boolean()
-  def standard_library?(module, name, arity) when is_list(module) do
-    module = Module.concat(module)
+  @doc "Whether all functions of a module are known."
+  @spec known?(Facts.t(), [atom()] | atom()) :: boolean()
+  def known?(facts, module),
+    do: Enum.any?(facts.modules, &(&1.name == module)) or elixir_module?(module)
 
-    module in Application.spec(:elixir, :modules) and Code.ensure_loaded?(module) and
-      ({name, arity} in module.__info__(:functions) or {name, arity} in module.__info__(:macros))
+  @doc "Whether a name is available everywhere."
+  @spec built_in?(atom(), arity()) :: boolean()
+  def built_in?(name, arity) do
+    # Special forms like `for` take any number of arguments.
+    Keyword.has_key?(Kernel.SpecialForms.__info__(:macros), name) or
+      standard_library?([:Kernel], name, arity)
   end
 
-  def standard_library?(_module, _name, _arity), do: false
+  @doc "Whether a call may go to a macro, which is also the case if the module is not known."
+  @spec maybe_macro?(Facts.t(), Call.t()) :: boolean()
+  def maybe_macro?(facts, %{module: module, name: name, arity: arity}) do
+    cond do
+      elixir_module?(module) ->
+        {name, arity} in Module.concat(module).__info__(:macros)
+
+      known?(facts, module) ->
+        tables(facts).functions[{module, name, arity}] in [:defmacro, :defguard]
+
+      true ->
+        is_list(module)
+    end
+  end
+
+  defp elixir_module?(module) when is_list(module) do
+    module = Module.concat(module)
+    module in Application.spec(:elixir, :modules) and Code.ensure_loaded?(module)
+  end
+
+  defp elixir_module?(_module), do: false
+
+  @doc "Whether a module of Elixir itself exports a function or macro."
+  @spec standard_library?([atom()] | atom(), atom(), arity()) :: boolean()
+  def standard_library?(module, name, arity) do
+    elixir_module?(module) and
+      Enum.any?([:functions, :macros], &({name, arity} in Module.concat(module).__info__(&1)))
+  end
 end

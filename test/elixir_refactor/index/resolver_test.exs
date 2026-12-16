@@ -2,6 +2,8 @@ defmodule ElixirRefactor.Index.ResolverTest do
   use ExUnit.Case, async: true
 
   alias ElixirRefactor.Index
+  alias ElixirRefactor.Index.Call
+  alias ElixirRefactor.Index.Resolver
 
   @library """
   defmodule Lib do
@@ -44,5 +46,32 @@ defmodule ElixirRefactor.Index.ResolverTest do
     code = "defmodule A do\n  @type t :: 1\n  @spec f(t) :: integer\n  def f(_), do: t()\nend"
     assert modules(code, :t) == [[:A], nil]
     assert modules(code, :integer) == [nil]
+  end
+
+  test "knows which names are available everywhere" do
+    assert Resolver.built_in?(:length, 1)
+    assert Resolver.built_in?(:for, 3)
+    refute Resolver.built_in?(:length, 2)
+  end
+
+  test "knows the functions of the project and of Elixir" do
+    facts = Index.build([{"lib.ex", parse(@library)}])
+    assert Resolver.known?(facts, [:Lib])
+    assert Resolver.known?(facts, [:Integer])
+    refute Resolver.known?(facts, [:Ecto, :Query])
+  end
+
+  test "knows what may be a macro" do
+    facts =
+      Index.build([{"a.ex", parse("defmodule A do\n  defmacro m, do: 1\n  def f, do: 1\nend")}])
+
+    maybe? = &Resolver.maybe_macro?(facts, %Call{module: &1, name: &2, arity: &3})
+
+    assert maybe?.([:A], :m, 0)
+    refute maybe?.([:A], :f, 0)
+    assert maybe?.([:Integer], :is_odd, 1)
+    refute maybe?.([:Integer], :digits, 1)
+    assert maybe?.([:Ecto, :Query], :from, 2)
+    refute maybe?.(:lists, :map, 2)
   end
 end
