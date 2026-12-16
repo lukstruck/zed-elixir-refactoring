@@ -102,6 +102,21 @@ defmodule ElixirRefactor.MoveFunction.Move do
   @spec calls_moved?(t(), Call.t()) :: boolean()
   def calls_moved?(move, call), do: Enum.any?(functions(move), &Function.called_by?(&1, call))
 
+  @doc "Whether a call goes to a function or type that is in the target module after the move."
+  @spec reaches_target?(t(), Call.t()) :: boolean()
+  def reaches_target?(move, call),
+    do: calls_moved?(move, call) or (call.module == move.target_name and defined?(move, call))
+
+  defp defined?(move, %{scope: %{type: true}} = call) do
+    Enum.any?(
+      move.project.index.types,
+      &({&1.module, &1.name, &1.arity} == {call.module, call.name, call.arity})
+    )
+  end
+
+  defp defined?(move, call),
+    do: Function.find(move.project.index, call.module, call.name, call.arity) != nil
+
   @doc "Whether a fact from the index is part of the moved code."
   @spec inside?(t(), %{scope: map(), range: tuple()}) :: boolean()
   def inside?(move, %{scope: %{path: path}, range: {{line, _}, _}}),

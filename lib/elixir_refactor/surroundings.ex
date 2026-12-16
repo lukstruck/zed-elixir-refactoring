@@ -46,7 +46,7 @@ defmodule ElixirRefactor.Surroundings do
     scope = surroundings.scope
 
     cond do
-      ref.module == surroundings.module ->
+      ref.module == surroundings.module and not ref.scope.quoted ->
         {"__MODULE__", surroundings}
 
       not ModuleRef.self?(ref) and
