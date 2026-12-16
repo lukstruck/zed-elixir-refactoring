@@ -58,6 +58,14 @@ defmodule ElixirRefactor.MoveFunction.ChecksTest do
     refuse("defmodule Source do\n  defmacro go(x), do: x\nend\n", "it is a macro")
   end
 
+  test "refuses operators" do
+    assert_refused(
+      %{"lib/source.ex" => "defmodule Source do\n  def a <~> b, do: a + b\nend\n"},
+      &MoveFunction.run(&1, "Source", "<~>/2", "Target"),
+      "not an ordinary one"
+    )
+  end
+
   test "refuses a target where the name is taken" do
     target = "defmodule Target do\n  def go(a, b \\\\ 1), do: a + b\nend\n"
     refuse(@source, target, "Target already defines go/2")

@@ -31,6 +31,7 @@ defmodule ElixirRefactor.MoveFunction.Checks do
     cond do
       Function.macro?(function) -> ["it is a macro"]
       Function.private?(function) -> ["it is private"]
+      Macro.classify_atom(function.name) != :identifier -> ["its name is not an ordinary one"]
       true -> []
     end
   end

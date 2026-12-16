@@ -14,10 +14,11 @@ defmodule ElixirRefactor.MoveFunction do
   alias ElixirRefactor.MoveFunction.Move
   alias ElixirRefactor.MoveFunction.MovedCode
   alias ElixirRefactor.MoveFunction.UnusedDirectives
+  alias ElixirRefactor.MoveFunction.Warnings
   alias ElixirRefactor.Project
 
   # Each implements `ElixirRefactor.MoveFunction.Step`.
-  @steps [MovedCode, Callers, Imports, Docs, UnusedDirectives]
+  @steps [MovedCode, Callers, Imports, Docs, UnusedDirectives, Warnings]
 
   @doc """
   Moves `function`, given as `name/arity`, from the module `source` to `target`.
